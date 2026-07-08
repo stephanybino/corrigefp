@@ -19,7 +19,7 @@ O CorrigeFP transforma essa equação abstrata em um **fenômeno observável e m
 
 ## ✨ Funcionalidades
 
-- **Introdução conceitual** — definição de fator de potência, as três potências (ativa, reativa e aparente), o triângulo de potências e as fórmulas em LaTeX.
+- **Introdução conceitual** — definição de fator de potência, as três potências (ativa, reativa e aparente), o triângulo de potências e as fórmulas.
 - **Desafios** — 5 cenários reais (metalúrgica, oficina, supermercado, estação de bombeamento e marcenaria) com contexto próprio, verificação da resposta por tolerância e solução passo a passo. Cada desafio pode ser carregado direto no simulador.
 - **Simulador** — dois triângulos de potência lado a lado (antes/depois) na mesma escala, medidor de enquadramento normativo (referência de 0,92) e diagrama unifilar da instalação com o banco de capacitores.
 - **Quiz** — questões conceituais com feedback explicativo imediato e placar.
