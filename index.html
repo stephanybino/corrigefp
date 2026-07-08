@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CorrigeFP — Simulador de Correção de Fator de Potência</title>
+<meta name="description" content="CorrigeFP — recurso educacional aberto (REA) para o ensino da correção de fator de potência com banco de capacitores. Eletrotécnica.">
+<meta name="author" content="Stephany Bino">
+<meta name="license" content="CC BY-NC-SA 4.0">
+<link rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<style>
+  :root{
+    --bg:#e9eeee;
+    --panel:#ffffff;
+    --panel-2:#f4f7f7;
+    --ink:#123433;
+    --ink-soft:#3d5350;
+    --muted:#6b7d7b;
+    --line:#d3dedc;
+    --line-strong:#b7c7c5;
+    --teal:#12968a;        /* S / marca */
+    --teal-deep:#0c6e66;
+    --amber:#e0912e;       /* Q reativo */
+    --amber-soft:#f3d9ac;
+    --green:#2f9e6d;       /* Qc / corrigido / bom */
+    --green-soft:#cfe9dd;
+    --alert:#c8503a;       /* abaixo de 0,92 */
+    --alert-soft:#f2d4cc;
+    --p-color:#243b3a;     /* P ativa */
+    --shadow:0 1px 2px rgba(18,52,51,.06),0 8px 24px rgba(18,52,51,.06);
+    --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+    --disp:'Space Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    --body:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 500px at 85% -10%, #f0f4f3 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:0 0 48px;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+
+  /* ---------- Header ---------- */
+  header{
+    padding:26px 0 0;
+  }
+  .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .logo{
+    font-family:var(--disp);font-weight:700;letter-spacing:-.02em;
+    font-size:26px;color:var(--ink);display:flex;align-items:center;gap:9px;
+  }
+  .logo .spark{
+    display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;
+    background:linear-gradient(160deg,var(--teal),var(--teal-deep));color:#fff;font-size:16px;
+    box-shadow:0 4px 10px rgba(12,110,102,.35);
+  }
+  .tag{color:var(--muted);font-size:13.5px;font-family:var(--mono)}
+  nav.tabs{
+    display:flex;gap:4px;margin-top:20px;border-bottom:1px solid var(--line);
+    overflow-x:auto;scrollbar-width:none;
+  }
+  nav.tabs::-webkit-scrollbar{display:none}
+  .tab{
+    appearance:none;background:none;border:0;cursor:pointer;white-space:nowrap;
+    font-family:var(--disp);font-weight:600;font-size:14.5px;color:var(--muted);
+    padding:11px 15px 13px;position:relative;transition:color .15s;
+  }
+  .tab:hover{color:var(--ink-soft)}
+  .tab[aria-selected="true"]{color:var(--teal-deep)}
+  .tab[aria-selected="true"]::after{
+    content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2.5px;
+    background:var(--teal);border-radius:3px;
+  }
+  .tab:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:6px}
+
+  /* ---------- Views ---------- */
+  .view{display:none;animation:fade .28s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .eyebrow{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--teal-deep);font-weight:600;margin:26px 0 6px;
+  }
+  h2.title{font-family:var(--disp);font-weight:700;font-size:23px;margin:0 0 4px;letter-spacing:-.01em}
+  .lede{color:var(--ink-soft);max-width:64ch;margin:0 0 18px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+  /* ---------- Intro ---------- */
+  .intro-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:stretch}
+  .bill{padding:20px 22px}
+  .bill h3{font-family:var(--disp);margin:0 0 2px;font-size:16px}
+  .bill .sub{color:var(--muted);font-size:12.5px;font-family:var(--mono);margin-bottom:14px}
+  .bill-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
+  .bill-row span:last-child{font-family:var(--mono);font-weight:500}
+  .bill-row.flag{color:var(--alert);font-weight:600}
+  .bill-row.flag span:last-child{color:var(--alert)}
+  .bill-total{display:flex;justify-content:space-between;padding-top:12px;margin-top:4px;font-family:var(--disp);font-weight:700;font-size:15px}
+  .concept{padding:20px 22px}
+  .concept h3{font-family:var(--disp);margin:0 0 8px;font-size:16px}
+  .concept p{margin:0 0 12px;font-size:14.2px;color:var(--ink-soft)}
+  .formula{
+    font-family:var(--mono);background:var(--panel-2);border:1px solid var(--line);
+    border-radius:9px;padding:12px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 18px;
+  }
+  .formula b{color:var(--teal-deep)}
+  .plist{margin:0;padding-left:18px;font-size:14px;color:var(--ink-soft)}
+  .plist li{margin-bottom:8px;line-height:1.5}
+  .plist b{color:var(--ink)}
+  .mini-tri{width:100%;max-width:260px;height:auto;display:block;margin:4px auto 6px}
+  .formulas{padding:4px 4px}
+  .frow{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 16px;border-bottom:1px solid var(--line)}
+  .frow:last-child{border-bottom:0}
+  .fdef{font-size:13.5px;color:var(--ink-soft)}
+  .feq{font-family:var(--mono);font-size:14.5px;font-weight:600;color:var(--teal-deep);white-space:nowrap}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12.5px;font-family:var(--mono)}
+  .legend span{display:inline-flex;align-items:center;gap:6px;color:var(--ink-soft)}
+  .swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .data-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+  .dchip{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);
+    border-left:3px solid var(--teal);border-radius:10px;padding:11px 13px;font-size:12.5px;
+    color:var(--ink-soft);box-shadow:var(--shadow)}
+  .dchip b{font-family:var(--disp);font-size:13.5px;color:var(--ink)}
+  .cta{margin-top:18px}
+  .btn{
+    appearance:none;font-family:var(--disp);font-weight:600;font-size:14.5px;cursor:pointer;
+    border-radius:9px;padding:11px 18px;border:1px solid var(--teal-deep);
+    background:var(--teal);color:#fff;transition:transform .1s, background .15s;
+  }
+  .btn:hover{background:var(--teal-deep)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--teal-deep)}
+  .btn.ghost:hover{background:var(--panel-2)}
+  .btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  /* ---------- Simulator ---------- */
+  .sim-grid{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+  .controls{padding:18px 18px 20px}
+  .controls h3, .viz h3{font-family:var(--disp);font-size:13px;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;margin:0 0 14px}
+  .ctl{margin-bottom:16px}
+  .ctl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .ctl-head label{font-size:13.5px;font-weight:600;color:var(--ink)}
+  .ctl-val{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--teal-deep);background:var(--panel-2);padding:1px 8px;border-radius:6px;border:1px solid var(--line)}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;
+    background:var(--line-strong);outline:none;margin:6px 0 0;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+    background:#fff;border:3px solid var(--teal);cursor:pointer;box-shadow:0 1px 4px rgba(12,110,102,.4);
+  }
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--teal);cursor:pointer}
+  input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--green-soft)}
+  input[type=range].amber::-webkit-slider-thumb{border-color:var(--amber)}
+  input[type=range].amber::-moz-range-thumb{border-color:var(--amber)}
+  input[type=range].green::-webkit-slider-thumb{border-color:var(--green)}
+  input[type=range].green::-moz-range-thumb{border-color:var(--green)}
+
+  .seg{display:flex;gap:6px;margin-top:6px}
+  .seg button, .vopt{
+    flex:1;appearance:none;cursor:pointer;font-family:var(--mono);font-size:13px;font-weight:500;
+    padding:8px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-soft);
+    transition:.13s;
+  }
+  .seg button[aria-pressed="true"], .vopt[aria-pressed="true"]{
+    background:var(--teal);color:#fff;border-color:var(--teal-deep);font-weight:600;
+  }
+  .seg button:focus-visible,.vopt:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  .adv-toggle{margin-top:4px}
+  .adv-toggle button{
+    appearance:none;background:none;border:0;cursor:pointer;color:var(--teal-deep);
+    font-family:var(--mono);font-size:12.5px;font-weight:600;padding:2px 0;display:flex;align-items:center;gap:5px;
+  }
+  .adv-box{margin-top:12px;padding-top:14px;border-top:1px dashed var(--line);display:none}
+  .adv-box.open{display:block}
+  .field-label{font-size:13.5px;font-weight:600;margin-bottom:6px;display:block}
+
+  .viz{padding:16px 16px 10px}
+  .tri-wrap{position:relative}
+  svg.tri{width:100%;height:auto;display:block}
+  .baseline{stroke:var(--line);stroke-width:1.5}
+  .origin{fill:var(--ink-soft)}
+  .vec{stroke-linecap:round}
+  .p-vec{stroke:var(--p-color);stroke-width:5.5}
+  .q-vec{stroke:var(--amber);stroke-width:5.5}
+  .s-vec{stroke:var(--teal);stroke-width:5.5}
+  .ghost-hyp{stroke:var(--line-strong);stroke-width:1.6;stroke-dasharray:4 5;fill:none}
+  .qc-vec{stroke:var(--green);stroke-width:4;stroke-dasharray:2 4;stroke-linecap:round}
+  .ghost-apex{fill:#fff;stroke:var(--muted);stroke-width:1.5}
+  .tick{stroke:var(--muted);stroke-width:1.5}
+  .fill-after{fill:rgba(18,150,138,.06)}
+  .arc{stroke:var(--teal-deep);stroke-width:1.4;fill:none}
+  .vlabel{font-family:var(--mono);font-size:12.5px;font-weight:600}
+  .vlabel .u{font-size:10.5px;font-weight:500;opacity:.75}
+  .lab-p{fill:var(--p-color)} .lab-q{fill:var(--amber)} .lab-s{fill:var(--teal-deep)}
+  .lab-qc{fill:var(--green)}
+  .before-chip{fill:#f4f6f6;stroke:var(--line);stroke-width:1}
+  .before-txt{font-family:var(--mono);font-size:11px;font-weight:500;fill:var(--muted)}
+  .phi{font-family:var(--mono);font-size:12.5px;fill:var(--teal-deep);font-weight:600}
+  .panel-div{stroke:var(--line);stroke-width:1;stroke-dasharray:3 5}
+  .tri-title{font-family:var(--disp);font-weight:600;font-size:12.5px;letter-spacing:.03em;fill:var(--ink-soft)}
+  .fill-antes{fill:rgba(224,145,46,.08)}
+  .common-p{font-family:var(--mono);font-size:11.5px;fill:var(--muted)}
+  .tri-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .tcol{border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:var(--panel-2)}
+  .tcol.depois{background:linear-gradient(160deg,#eafaf4,#f4faf7);border-color:var(--green-soft)}
+  .tcol-h{font-family:var(--disp);font-weight:600;font-size:13.5px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+  .tcol.antes .tcol-h{color:var(--amber)}
+  .tcol.depois .tcol-h{color:var(--green)}
+  .trow{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:13px;padding:3px 0}
+  .trow span{color:var(--muted)}
+  .trow b{font-weight:600;color:var(--ink)}
+
+  /* readouts */
+  .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .ro{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+  .ro .k{font-size:11px;font-family:var(--mono);letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+  .ro .v{font-family:var(--mono);font-weight:600;font-size:20px;color:var(--ink);margin-top:3px;line-height:1.1}
+  .ro .v small{font-size:12px;color:var(--muted);font-weight:500}
+  .ro .d{font-size:11.5px;font-family:var(--mono);margin-top:3px}
+  .ro.hl{background:linear-gradient(160deg,#eafaf4,#f4faf7);border-color:var(--green-soft)}
+  .ro.hl .v{color:var(--green)}
+  .down{color:var(--green)} .up{color:var(--alert)}
+
+  /* aneel gauge */
+  .aneel{padding:16px 18px}
+  .aneel h3{font-family:var(--disp);font-size:13px;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;margin:0 0 12px}
+  .gauge{position:relative;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+  .gauge .zone-bad{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(45deg,#f6ded6,#f6ded6 7px,#f0d0c6 7px,#f0d0c6 14px)}
+  .gauge .zone-ok{position:absolute;top:0;bottom:0;right:0;background:var(--green-soft)}
+  .gauge .thr{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);z-index:3}
+  .gauge .mk{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:4;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .gauge .mk.now{background:var(--teal)}
+  .gauge .mk.init{background:var(--amber);width:12px;height:12px;opacity:.85}
+  .gauge-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:5px}
+  .verdict{margin-top:12px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:8px;font-family:var(--mono)}
+  .verdict .dot{width:9px;height:9px;border-radius:50%}
+  .verdict.ok{color:var(--green)} .verdict.ok .dot{background:var(--green)}
+  .verdict.bad{color:var(--alert)} .verdict.bad .dot{background:var(--alert)}
+
+  /* installation diagram */
+  .diagram{padding:16px 18px;margin-top:18px}
+  .diagram h3{font-family:var(--disp);font-size:13px;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;margin:0 0 8px}
+  svg.inst{width:100%;height:auto;display:block}
+  .feeder{stroke:var(--teal);stroke-width:3;fill:none;stroke-linecap:round}
+  .drop{stroke:var(--ink-soft);stroke-width:2.5;fill:none;stroke-linecap:round}
+  .sym{stroke:var(--ink-soft);stroke-width:2.2;fill:none}
+  .node-dot{fill:var(--ink)}
+  .comp-lbl{font-family:var(--mono);font-size:11.5px;fill:var(--ink-soft)}
+  .comp-lbl.b{font-weight:600;fill:var(--ink)}
+  .cap-grp .sym{stroke:var(--green)}
+  .cap-grp .comp-lbl{fill:var(--green);font-weight:600}
+  .cap-off{opacity:.28}
+  .i-lbl{font-family:var(--mono);font-size:12px;font-weight:600;fill:var(--teal-deep)}
+  .flow{fill:var(--teal)}
+  .flow-anim{animation:flow 1.4s linear infinite}
+  .flow-anim.d2{animation-delay:.46s}
+  .flow-anim.d3{animation-delay:.93s}
+  @keyframes flow{0%{transform:translateX(0);opacity:0}
+    12%{opacity:1}88%{opacity:1}100%{transform:translateX(150px);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.flow-anim{animation:none;opacity:.9}}
+
+  /* challenge */
+  .ch-picker{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+  .chip{appearance:none;cursor:pointer;text-align:left;border:1px solid var(--line);background:var(--panel);
+    border-radius:11px;padding:10px 11px;transition:.14s;box-shadow:var(--shadow)}
+  .chip:hover{border-color:var(--line-strong);transform:translateY(-1px)}
+  .chip[aria-pressed="true"]{border-color:var(--teal-deep);background:linear-gradient(160deg,#eafaf4,#f4faf7);box-shadow:0 0 0 1px var(--teal-deep) inset}
+  .chip .cn{font-family:var(--mono);font-size:11px;color:var(--teal-deep);font-weight:600}
+  .chip .ct{display:block;font-family:var(--disp);font-weight:600;font-size:13px;color:var(--ink);margin-top:3px;line-height:1.2}
+  .chip:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+  .challenge{padding:22px 24px}
+  .ch-topline{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .ch-sys{font-family:var(--mono);font-size:12px;color:var(--teal-deep);font-weight:600;background:var(--panel-2);padding:2px 9px;border-radius:6px;border:1px solid var(--line)}
+  .scn{background:var(--panel-2);border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;padding:14px 16px;margin:12px 0 16px}
+  .scn-title{font-family:var(--disp);font-weight:700;font-size:15.5px;margin-bottom:6px}
+  .scn-context{margin:0 0 10px;font-size:14px;color:var(--ink-soft);line-height:1.55}
+  .scn .givens{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--mono);font-size:13.5px;margin-top:4px;padding-top:10px;border-top:1px dashed var(--line)}
+  .scn .givens b{color:var(--teal-deep)}
+  .ans-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:6px}
+  .ans-field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+  .ans-field input{font-family:var(--mono);font-size:15px;width:130px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:#fff}
+  .ans-field input:focus-visible{outline:2px solid var(--teal);outline-offset:0;border-color:var(--teal)}
+  .feedback{margin-top:14px;font-size:14px;border-radius:9px;padding:0;overflow:hidden;max-height:0;transition:max-height .3s ease}
+  .feedback.show{max-height:400px}
+  .feedback .inner{padding:13px 15px;font-family:var(--body)}
+  .feedback.correct .inner{background:var(--green-soft);color:#1c5c40}
+  .feedback.wrong .inner{background:var(--alert-soft);color:#8a3020}
+  .feedback code{font-family:var(--mono);font-weight:600}
+  .navrow{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+  .steps{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+
+  /* quiz */
+  .quiz{padding:22px 24px}
+  .q{margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .q:last-of-type{border-bottom:0}
+  .q .qtext{font-family:var(--disp);font-weight:600;font-size:15.5px;margin-bottom:12px}
+  .q .qtext .n{color:var(--teal-deep);font-family:var(--mono);margin-right:8px}
+  .opt{display:block;width:100%;text-align:left;cursor:pointer;font-family:var(--body);font-size:14px;
+       padding:11px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:9px;background:#fff;transition:.13s}
+  .opt:hover{border-color:var(--line-strong);background:var(--panel-2)}
+  .opt:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+  .opt.correct{background:var(--green-soft);border-color:var(--green);font-weight:600;color:#1c5c40}
+  .opt.wrong{background:var(--alert-soft);border-color:var(--alert);color:#8a3020}
+  .opt[disabled]{cursor:default}
+  .opt .why{display:block;font-size:12.5px;font-weight:400;color:var(--ink-soft);margin-top:5px;font-family:var(--mono)}
+  .score{position:sticky;bottom:12px;margin-top:8px;background:var(--ink);color:#fff;border-radius:11px;padding:13px 18px;display:flex;justify-content:space-between;align-items:center;font-family:var(--disp);box-shadow:var(--shadow)}
+  .score .val{font-family:var(--mono);font-weight:600}
+
+  footer{margin-top:34px;text-align:center;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  footer b{color:var(--ink-soft);font-weight:600}
+  .license{margin:14px auto 0;max-width:660px;display:flex;align-items:center;justify-content:center;
+    gap:10px;flex-wrap:wrap;line-height:1.55;padding-top:12px;border-top:1px solid var(--line)}
+  .license a{color:var(--teal-deep);text-decoration:none;border-bottom:1px solid var(--green-soft)}
+  .license a:hover{border-color:var(--teal)}
+  .cc-badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;
+    padding:3px 9px;font-weight:600;color:var(--ink-soft);background:var(--panel-2);white-space:nowrap;letter-spacing:.03em}
+
+  @media (max-width:860px){
+    .sim-grid{grid-template-columns:1fr}
+    .intro-grid{grid-template-columns:1fr}
+    .readouts{grid-template-columns:repeat(2,1fr)}
+    .data-chips{grid-template-columns:1fr 1fr}
+    .ch-picker{grid-template-columns:1fr 1fr 1fr}
+  }
+  @media (max-width:480px){
+    .logo{font-size:22px}
+    .readouts{grid-template-columns:1fr 1fr}
+    h2.title{font-size:20px}
+    .data-chips{grid-template-columns:1fr}
+    .ch-picker{grid-template-columns:1fr 1fr}
+    .frow{flex-direction:column;align-items:flex-start;gap:3px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .view,.feedback{animation:none;transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><span class="spark">⚡</span>CorrigeFP</div>
+      <span class="tag">simulador de correção de fator de potência · eletrotécnica</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Seções do recurso">
+      <button class="tab" role="tab" aria-selected="true"  data-view="intro">Introdução</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="desafio">Desafio</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="sim">Simulador</button>
+      <button class="tab" role="tab" aria-selected="false" data-view="quiz">Quiz</button>
+    </nav>
+  </header>
+
+  <!-- ============ INTRO ============ -->
+  <section class="view active" id="view-intro" role="tabpanel">
+    <div class="eyebrow">Fundamentos</div>
+    <h2 class="title">Fator de potência: o que é e por que corrigir</h2>
+    <p class="lede">O fator de potência (FP) mede o quanto da energia entregue por uma instalação é de fato convertida em trabalho útil. Cargas indutivas — motores, transformadores, reatores — consomem também potência reativa, que não produz trabalho, mas circula pela rede, ocupa capacidade dos condutores, aumenta as perdas e reduz o fator de potência. Corrigir o FP significa compensar esse excesso de reativo.</p>
+
+    <div class="intro-grid">
+      <div class="card concept">
+        <h3>As três potências</h3>
+        <p>Toda instalação com cargas indutivas movimenta três potências ao mesmo tempo:</p>
+        <ul class="plist">
+          <li><b>Ativa (P)</b> — realiza o trabalho útil: aciona motores, aquece, ilumina. Unidade: watt (kW).</li>
+          <li><b>Reativa (Q)</b> — não produz trabalho, mas sustenta os campos magnéticos das cargas indutivas e circula pela rede. Unidade: volt-ampère reativo (kVAr).</li>
+          <li><b>Aparente (S)</b> — o total que a rede efetivamente entrega, combinação das duas anteriores. Unidade: volt-ampère (kVA).</li>
+        </ul>
+      </div>
+
+      <div class="card concept">
+        <h3>O triângulo de potências</h3>
+        <p>As três potências se relacionam como os lados de um triângulo retângulo. O ângulo φ entre P e S define o fator de potência: quanto menor o ângulo, maior o cos φ e mais eficiente a instalação.</p>
+        <svg viewBox="0 0 250 150" class="mini-tri" role="img" aria-label="Triângulo retângulo com P na base, Q na vertical, S na hipotenusa e o ângulo φ na origem">
+          <polygon points="34,120 210,120 210,38" fill="rgba(18,150,138,.07)"/>
+          <path d="M62 120 A28 28 0 0 0 58.6 107.6" fill="none" stroke="#0c6e66" stroke-width="1.4"/>
+          <text x="70" y="114" style="font-family:var(--mono);font-size:12px;fill:#0c6e66;font-weight:600">φ</text>
+          <line x1="34" y1="120" x2="210" y2="120" stroke="#243b3a" stroke-width="5" stroke-linecap="round"/>
+          <line x1="34" y1="120" x2="210" y2="38"  stroke="#12968a" stroke-width="5" stroke-linecap="round"/>
+          <line x1="210" y1="120" x2="210" y2="38" stroke="#e0912e" stroke-width="5" stroke-linecap="round"/>
+          <text x="122" y="139" text-anchor="middle" style="font-family:var(--mono);font-size:12.5px;font-weight:700;fill:#243b3a">P</text>
+          <text x="220" y="83" style="font-family:var(--mono);font-size:12.5px;font-weight:700;fill:#e0912e">Q</text>
+          <text x="104" y="72" text-anchor="middle" style="font-family:var(--mono);font-size:12.5px;font-weight:700;fill:#0c6e66">S</text>
+        </svg>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--p-color)"></i>P — ativa (kW)</span>
+          <span><i class="swatch" style="background:var(--amber)"></i>Q — reativa (kVAr)</span>
+          <span><i class="swatch" style="background:var(--teal)"></i>S — aparente (kVA)</span>
+        </div>
+        <div class="cta">
+          <button class="btn" data-goto="desafio">Começar pelos desafios →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin-top:30px">As fórmulas</div>
+    <p class="lede">A partir do triângulo, chega-se às relações que governam a correção. O reativo a compensar depende da potência ativa e da diferença entre as tangentes dos ângulos inicial e desejado; a capacitância, além disso, depende da tensão, da frequência e do tipo de ligação do banco.</p>
+    <div class="card formulas">
+      <div class="frow"><span class="fdef">Potência aparente</span><span class="feq" data-tex="S = \sqrt{P^{2} + Q^{2}}">S = √(P² + Q²)</span></div>
+      <div class="frow"><span class="fdef">Fator de potência</span><span class="feq" data-tex="\text{FP} = \cos\varphi = \dfrac{P}{S}">FP = cos φ = P / S</span></div>
+      <div class="frow"><span class="fdef">Potência reativa da carga</span><span class="feq" data-tex="Q = P \cdot \tan\varphi">Q = P · tan φ</span></div>
+      <div class="frow"><span class="fdef">Reativo capacitivo necessário</span><span class="feq" data-tex="Q_{c} = P\,(\tan\varphi_{1} - \tan\varphi_{2})">Qc = P · (tan φ₁ − tan φ₂)</span></div>
+      <div class="frow"><span class="fdef">Capacitância — monofásico</span><span class="feq" data-tex="C = \dfrac{Q_{c}}{2\pi f\,V^{2}}">C = Qc / (2π f · V²)</span></div>
+      <div class="frow"><span class="fdef">Capacitância — trifásico em triângulo (Δ)</span><span class="feq" data-tex="C = \dfrac{Q_{c}}{3 \cdot 2\pi f\,V^{2}}">C = Qc / (3 · 2π f · V²)</span></div>
+      <div class="frow"><span class="fdef">Capacitância — trifásico em estrela (Y)</span><span class="feq" data-tex="C = \dfrac{Q_{c}}{2\pi f\,V^{2}}">C = Qc / (2π f · V²)</span></div>
+    </div>
+    <p class="lede" style="margin-top:12px">Para o mesmo Qc, a ligação em triângulo exige cerca de um terço da capacitância da estrela — por isso é a mais usada na prática. A frequência considerada é 60 Hz (rede brasileira).</p>
+
+    <div class="eyebrow" style="margin-top:30px">Os dados que sustentam a decisão</div>
+    <p class="lede">Nenhuma correção começa no capacitor — começa nos <b>dados</b>. Antes de dimensionar qualquer banco, é preciso medir a instalação: o que a fatura mostra, o que os instrumentos registram no quadro geral e como a carga se comporta ao longo do dia. É desses números que saem a potência ativa real, o fator de potência atual e a meta a alcançar.</p>
+    <div class="data-chips">
+      <span class="dchip"><b>Fatura de energia</b>consumo ativo, demanda e cobrança de reativo</span>
+      <span class="dchip"><b>Medição no QGBT</b>P, Q e S no quadro geral de baixa tensão</span>
+      <span class="dchip"><b>Fator de potência</b>cos φ medido, comparado à referência 0,92</span>
+      <span class="dchip"><b>Perfil de carga</b>como o FP varia entre dia, noite e turnos</span>
+    </div>
+    <p class="lede" style="margin-top:14px">No simulador, você trabalha justamente com esses dados de entrada (P, cos φ, tensão, tipo de sistema) e vê a correção acontecer. Mas antes disso, os <b>desafios</b> trazem situações reais para você dimensionar a solução.</p>
+
+    <div class="eyebrow" style="margin-top:30px">A ideia da correção</div>
+    <p class="lede">O banco de capacitores fornece potência reativa <em>capacitiva</em>, que compensa a reativa <em>indutiva</em> da carga. Assim, a rede passa a "enxergar" menos reativo: o lado Q do triângulo encolhe, o ângulo φ diminui, o fator de potência sobe — e a corrente de linha cai. No simulador você faz isso acontecer em tempo real.</p>
+  </section>
+
+  <!-- ============ SIMULADOR ============ -->
+  <section class="view" id="view-sim" role="tabpanel" hidden>
+    <div class="eyebrow">Simulador</div>
+    <h2 class="title">Ajuste a instalação e observe o triângulo</h2>
+    <p class="lede">Mexa nos controles: veja o vetor reativo (âmbar) encolher, o capacitor (verde) entrar e a corrente cair.</p>
+
+    <div class="sim-grid">
+      <!-- Controls -->
+      <div class="card controls">
+        <h3>Parâmetros da instalação</h3>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="P">Potência ativa (P)</label><span class="ctl-val" id="Pv">120 kW</span></div>
+          <input type="range" id="P" min="1" max="500" step="1" value="120" aria-describedby="Pv">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="c1">FP inicial (cos φ₁)</label><span class="ctl-val" id="c1v">0,70</span></div>
+          <input type="range" class="amber" id="c1" min="0.50" max="0.98" step="0.01" value="0.70" aria-describedby="c1v">
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head"><label for="c2">FP desejado (cos φ₂)</label><span class="ctl-val" id="c2v">0,92</span></div>
+          <input type="range" class="green" id="c2" min="0.70" max="1.00" step="0.01" value="0.92" aria-describedby="c2v">
+        </div>
+
+        <div class="ctl">
+          <span class="field-label">Tensão (V)</span>
+          <div class="seg" id="vsel" role="group" aria-label="Tensão de linha">
+            <button class="vopt" data-v="220" aria-pressed="false">220 V</button>
+            <button class="vopt" data-v="380" aria-pressed="true">380 V</button>
+            <button class="vopt" data-v="440" aria-pressed="false">440 V</button>
+          </div>
+        </div>
+
+        <div class="ctl">
+          <span class="field-label">Sistema</span>
+          <div class="seg" id="phsel" role="group" aria-label="Tipo de sistema">
+            <button data-ph="mono" aria-pressed="false">Monofásico</button>
+            <button data-ph="tri" aria-pressed="true">Trifásico</button>
+          </div>
+        </div>
+
+        <div class="adv-toggle">
+          <button id="advBtn" aria-expanded="false"><span id="advCaret">▸</span> Modo avançado</button>
+        </div>
+        <div class="adv-box" id="advBox">
+          <span class="field-label">Ligação do banco de capacitores</span>
+          <div class="seg" id="connsel" role="group" aria-label="Ligação do banco">
+            <button data-conn="delta" aria-pressed="true">Triângulo (Δ)</button>
+            <button data-conn="star" aria-pressed="false">Estrela (Y)</button>
+          </div>
+          <p style="font-size:12px;color:var(--muted);font-family:var(--mono);margin:10px 0 0">Para o mesmo Qc, a ligação em triângulo exige ~⅓ da capacitância da estrela.</p>
+        </div>
+      </div>
+
+      <!-- Visualization -->
+      <div>
+        <div class="card viz">
+          <h3>Triângulo de potências — antes e depois</h3>
+          <div class="tri-wrap">
+            <svg class="tri" viewBox="0 0 600 300" role="img" aria-label="Dois triângulos de potência na mesma escala: à esquerda antes da correção, à direita depois da correção">
+              <line class="panel-div" x1="300" y1="42" x2="300" y2="248"/>
+              <text class="tri-title" x="150" y="28" text-anchor="middle">ANTES da correção</text>
+              <text class="tri-title" x="450" y="28" text-anchor="middle">DEPOIS da correção</text>
+
+              <!-- ===== LEFT: antes ===== -->
+              <polygon class="fill-antes" id="fill1" points=""/>
+              <path class="arc" id="arc1" d=""/>
+              <text class="phi" id="phi1" x="0" y="0">φ₁</text>
+              <line class="vec p-vec" id="p1" x1="0" y1="0" x2="0" y2="0"/>
+              <line class="vec s-vec" id="s1" x1="0" y1="0" x2="0" y2="0"/>
+              <line class="vec q-vec" id="q1" x1="0" y1="0" x2="0" y2="0"/>
+              <text class="vlabel lab-p" id="Lp1" x="0" y="0" text-anchor="middle">P</text>
+              <text class="vlabel lab-q" id="Lq1" x="0" y="0">Q₁</text>
+              <text class="vlabel lab-s" id="Ls1" x="0" y="0" text-anchor="middle">S₁</text>
+
+              <!-- ===== RIGHT: depois ===== -->
+              <polygon class="fill-after" id="fill2" points=""/>
+              <line class="ghost-hyp" id="ghyp2" x1="0" y1="0" x2="0" y2="0"/>
+              <path class="arc" id="arc2" d=""/>
+              <text class="phi" id="phi2" x="0" y="0">φ₂</text>
+              <line class="qc-vec" id="qc2" x1="0" y1="0" x2="0" y2="0"/>
+              <line class="tick" id="tick2" x1="0" y1="0" x2="0" y2="0"/>
+              <circle class="ghost-apex" id="dot2" cx="0" cy="0" r="3.5"/>
+              <line class="vec p-vec" id="p2" x1="0" y1="0" x2="0" y2="0"/>
+              <line class="vec s-vec" id="s2" x1="0" y1="0" x2="0" y2="0"/>
+              <line class="vec q-vec" id="q2" x1="0" y1="0" x2="0" y2="0"/>
+              <text class="vlabel lab-p" id="Lp2" x="0" y="0" text-anchor="middle">P</text>
+              <text class="vlabel lab-q" id="Lq2" x="0" y="0">Q₂</text>
+              <text class="vlabel lab-s" id="Ls2" x="0" y="0" text-anchor="middle">S₂</text>
+              <text class="vlabel lab-qc" id="Lqc2" x="0" y="0">Qc</text>
+
+              <text class="common-p" id="commonP" x="300" y="286" text-anchor="middle"></text>
+            </svg>
+          </div>
+
+          <div class="tri-compare">
+            <div class="tcol antes">
+              <div class="tcol-h" id="c1cos">cos φ₁ = 0,70</div>
+              <div class="trow"><span>S aparente</span><b id="c1S">—</b></div>
+              <div class="trow"><span>Q reativa</span><b id="c1Q">—</b></div>
+              <div class="trow"><span>Corrente de linha</span><b id="c1I">—</b></div>
+            </div>
+            <div class="tcol depois">
+              <div class="tcol-h" id="c2cos">cos φ₂ = 0,92</div>
+              <div class="trow"><span>S aparente</span><b id="c2S">—</b></div>
+              <div class="trow"><span>Q reativa</span><b id="c2Q">—</b></div>
+              <div class="trow"><span>Corrente de linha</span><b id="c2I">—</b></div>
+            </div>
+          </div>
+
+          <div class="readouts">
+            <div class="ro hl">
+              <div class="k">Qc necessário</div>
+              <div class="v" id="roQc">— <small>kVAr</small></div>
+              <div class="d" id="roConn">banco trifásico</div>
+            </div>
+            <div class="ro hl">
+              <div class="k">Capacitância</div>
+              <div class="v" id="roC">— <small>µF</small></div>
+              <div class="d" id="roCnote">por capacitor</div>
+            </div>
+            <div class="ro">
+              <div class="k">Redução de corrente</div>
+              <div class="v down" id="roRed">— <small>%</small></div>
+              <div class="d" id="roReddesc"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card aneel" style="margin-top:18px">
+          <h3>Enquadramento normativo — referência ANEEL (0,92)</h3>
+          <div class="gauge" aria-hidden="true">
+            <!-- 0.50 .. 1.00 mapped to 0..100%. threshold 0.92 -> (0.92-0.5)/0.5 = 84% -->
+            <div class="zone-bad" style="width:84%"></div>
+            <div class="zone-ok" style="width:16%"></div>
+            <div class="thr" style="left:84%"></div>
+            <div class="mk init" id="mkInit" style="left:40%"></div>
+            <div class="mk now" id="mkNow" style="left:84%"></div>
+          </div>
+          <div class="gauge-scale"><span>0,50</span><span>0,92</span><span>1,00</span></div>
+          <div class="verdict ok" id="verdict"><span class="dot"></span><span id="verdictTxt">Dentro da referência</span></div>
+        </div>
+
+        <div class="card diagram">
+          <h3>Diagrama unifilar da instalação</h3>
+          <svg class="inst" viewBox="0 0 520 196" role="img" aria-label="Diagrama unifilar: fonte, ponto de conexão, banco de capacitores em derivação e carga indutiva">
+            <!-- ===== Source ===== -->
+            <circle class="sym" cx="50" cy="60" r="20"/>
+            <path class="sym" d="M38 60 q6 -11 12 0 t12 0" stroke-width="2"/>
+            <text class="comp-lbl b" x="50" y="98" text-anchor="middle">Rede</text>
+            <text class="comp-lbl" x="50" y="112" text-anchor="middle">60 Hz</text>
+
+            <!-- ===== Feeder ===== -->
+            <text class="i-lbl" id="lineI" x="160" y="40" text-anchor="middle">I = —</text>
+            <line class="feeder" x1="70" y1="60" x2="250" y2="60"/>
+            <g id="flowGroup">
+              <circle class="flow flow-anim"    cx="92" cy="60" r="3.2"/>
+              <circle class="flow flow-anim d2" cx="92" cy="60" r="3.2"/>
+              <circle class="flow flow-anim d3" cx="92" cy="60" r="3.2"/>
+            </g>
+            <circle class="node-dot" cx="250" cy="60" r="4"/>
+            <line class="feeder" x1="250" y1="60" x2="406" y2="60"/>
+
+            <!-- ===== Load (motor) ===== -->
+            <circle class="sym" cx="430" cy="60" r="24"/>
+            <text x="430" y="66" text-anchor="middle" class="comp-lbl b" style="font-size:16px">M</text>
+            <text class="comp-lbl b" x="430" y="104" text-anchor="middle">Carga indutiva</text>
+            <text class="comp-lbl" x="430" y="118" text-anchor="middle">motores · baixo FP</text>
+
+            <!-- ===== Capacitor bank (shunt, à esquerda da carga) ===== -->
+            <g id="capBank" class="cap-grp cap-off">
+              <line class="sym" x1="250" y1="60" x2="250" y2="118"/>
+              <line class="sym" x1="234" y1="122" x2="266" y2="122"/>
+              <line class="sym" x1="234" y1="131" x2="266" y2="131"/>
+              <line class="sym" x1="250" y1="118" x2="250" y2="122"/>
+              <line class="sym" x1="250" y1="131" x2="250" y2="144"/>
+              <line class="sym" x1="238" y1="144" x2="262" y2="144"/>
+              <line class="sym" x1="242" y1="149" x2="258" y2="149"/>
+              <line class="sym" x1="246" y1="154" x2="254" y2="154"/>
+              <text class="comp-lbl" x="250" y="174" text-anchor="middle">Banco de capacitores</text>
+              <text class="comp-lbl" x="250" y="188" text-anchor="middle">(fornece Qc)</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DESAFIO ============ -->
+  <section class="view" id="view-desafio" role="tabpanel" hidden>
+    <div class="eyebrow">Modo desafio</div>
+    <h2 class="title">Escolha um cenário e dimensione a correção</h2>
+    <p class="lede">Cada desafio traz uma instalação real diferente. Leia o contexto, calcule o Qc necessário e confira. Você pode ver a solução passo a passo ou testar sua resposta no simulador.</p>
+
+    <div class="ch-picker" id="chPicker" role="group" aria-label="Escolha do desafio"></div>
+
+    <div class="card challenge">
+      <div class="ch-topline">
+        <div class="steps" id="chSteps">Desafio 1 de 5</div>
+        <div class="ch-sys" id="chSys"></div>
+      </div>
+      <div class="scn">
+        <div class="scn-title" id="chTitle"></div>
+        <p class="scn-context" id="chContext"></p>
+        <div class="givens" id="chGivens"></div>
+      </div>
+
+      <div class="ans-row">
+        <div class="ans-field">
+          <label for="ansQc">Qc necessário (kVAr)</label>
+          <input type="text" id="ansQc" inputmode="decimal" placeholder="ex.: 68,4" autocomplete="off">
+        </div>
+        <button class="btn" id="checkBtn">Verificar</button>
+        <button class="btn ghost" id="solveBtn">Ver solução</button>
+        <button class="btn ghost" id="simBtn">Testar no simulador →</button>
+      </div>
+
+      <div class="feedback" id="chFeedback"><div class="inner" id="chFeedbackInner"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ ============ -->
+  <section class="view" id="view-quiz" role="tabpanel" hidden>
+    <div class="eyebrow">Quiz</div>
+    <h2 class="title">Verifique o que ficou</h2>
+    <p class="lede">Quatro questões conceituais. O retorno é imediato — clique numa alternativa.</p>
+    <div class="card quiz" id="quizBox"></div>
+    <div class="score">
+      <span>Acertos</span><span class="val" id="scoreVal">0 / 4</span>
+    </div>
+  </section>
+
+  <footer>
+    <div>recurso educacional aberto · Eletrotécnica · f = 60 Hz · referência de FP conforme regulamentação vigente da ANEEL</div>
+    <div class="license" xmlns:cc="http://creativecommons.org/ns#" xmlns:dct="http://purl.org/dc/terms/">
+      <span class="cc-badge">CC BY-NC-SA 4.0</span>
+      <span>
+        <b property="dct:title">CorrigeFP</b>, por <span property="cc:attributionName">Stephany Bino</span>, está licenciado sob
+        <a rel="license cc:license noopener" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br" target="_blank">Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional</a>.
+      </span>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nf = (v,d=1)=> new Intl.NumberFormat('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+const $ = s=>document.querySelector(s);
+
+/* ---------- state ---------- */
+const state = { P:120, cos1:0.70, cos2:0.92, V:380, phase:'tri', conn:'delta' };
+const disp  = { P:120, phi1:Math.acos(0.70), phi2:Math.acos(0.92) };
+
+/* ---------- tabs ---------- */
+const tabs = document.querySelectorAll('.tab');
+function showView(v){
+  tabs.forEach(t=>t.setAttribute('aria-selected', t.dataset.view===v));
+  document.querySelectorAll('.view').forEach(s=>{
+    const on = s.id==='view-'+v;
+    s.classList.toggle('active', on);
+    s.hidden = !on;
+  });
+}
+tabs.forEach(t=>t.addEventListener('click',()=>showView(t.dataset.view)));
+document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.goto)));
+
+/* ---------- calculations ---------- */
+function compute(s){
+  const c1=Math.cos(s.phi1), c2=Math.cos(s.phi2), P=s.P;
+  const t1=Math.tan(s.phi1), t2=Math.tan(s.phi2);
+  const Q1=P*t1, Q2=P*t2, Qc=P*(t1-t2);
+  const S1=P/c1, S2=P/c2;
+  const V=state.V, w=2*Math.PI*60, QcVar=Qc*1000;
+  let C;
+  if(state.phase==='mono') C=QcVar/(w*V*V);
+  else if(state.conn==='delta') C=QcVar/(3*w*V*V);
+  else C=QcVar/(w*V*V);
+  let I1,I2;
+  if(state.phase==='mono'){ I1=S1*1000/V; I2=S2*1000/V; }
+  else { I1=S1*1000/(Math.sqrt(3)*V); I2=S2*1000/(Math.sqrt(3)*V); }
+  return {c1,c2,P,Q1,Q2,Qc,S1,S2,C:C*1e6,I1,I2,red:(I1-I2)/I1*100};
+}
+
+/* ---------- SVG: dois triângulos (antes | depois) ---------- */
+const BASE=240, OLX=48, ORX=348, AVW=190, AVH=180;
+function polar(cx,cy,r,ang){ return [cx+r*Math.cos(ang), cy-r*Math.sin(ang)]; }
+function setLine(id,x1,y1,x2,y2){ const e=$(id); e.setAttribute('x1',x1);e.setAttribute('y1',y1);e.setAttribute('x2',x2);e.setAttribute('y2',y2); }
+function setText(id,x,y,txt){ const e=$(id); e.setAttribute('x',x);e.setAttribute('y',y); if(txt!==undefined)e.textContent=txt; }
+function drawArc(arcId,lblId,ox,ang){
+  const r=30; const [ex,ey]=polar(ox,BASE,r,ang);
+  $(arcId).setAttribute('d',`M ${ox+r} ${BASE} A ${r} ${r} 0 0 0 ${ex} ${ey}`);
+  const [px,py]=polar(ox,BASE,r+14,ang/2); setText(lblId,px-6,py+5);
+}
+function sLabel(id,ox,ax,by,txt){
+  const dx=ax-ox, dy=by-BASE, len=Math.hypot(dx,dy);
+  setText(id,(ox+ax)/2+(dy/len)*16,(BASE+by)/2+(-dx/len)*16+4,txt);
+}
+function draw(){
+  const P=disp.P, phi1=disp.phi1, phi2=disp.phi2;
+  const Q1=P*Math.tan(phi1), Q2=P*Math.tan(phi2);
+  const scale=Math.min(AVW/P, AVH/Math.max(Q1,0.0001))*0.9;   // escala compartilhada
+  const axL=OLX+P*scale, axR=ORX+P*scale;
+  const b1L=BASE-Q1*scale;              // apex antes (esquerda)
+  const b2R=BASE-Q2*scale;              // apex depois (direita)
+  const b1R=BASE-Q1*scale;              // nível do antes projetado na direita
+
+  // --- LEFT (antes) ---
+  $('#fill1').setAttribute('points',`${OLX},${BASE} ${axL},${BASE} ${axL},${b1L}`);
+  setLine('#p1',OLX,BASE,axL,BASE);
+  setLine('#q1',axL,BASE,axL,b1L);
+  setLine('#s1',OLX,BASE,axL,b1L);
+  drawArc('#arc1','#phi1',OLX,phi1);
+  setText('#Lp1',(OLX+axL)/2,BASE+20);
+  setText('#Lq1',axL+9,(BASE+b1L)/2+4);
+  sLabel('#Ls1',OLX,axL,b1L,'S₁');
+
+  // --- RIGHT (depois) ---
+  $('#fill2').setAttribute('points',`${ORX},${BASE} ${axR},${BASE} ${axR},${b2R}`);
+  setLine('#p2',ORX,BASE,axR,BASE);
+  setLine('#q2',axR,BASE,axR,b2R);
+  setLine('#s2',ORX,BASE,axR,b2R);
+  setLine('#ghyp2',ORX,BASE,axR,b1R);                // hipotenusa do antes (referência)
+  setLine('#qc2',axR,b2R,axR,b1R);                   // reativo removido (Qc)
+  setLine('#tick2',axR-6,b1R,axR+6,b1R);
+  $('#dot2').setAttribute('cx',axR);$('#dot2').setAttribute('cy',b1R);
+  drawArc('#arc2','#phi2',ORX,phi2);
+  setText('#Lp2',(ORX+axR)/2,BASE+20);
+  setText('#Lq2',axR+9,(BASE+b2R)/2+4);
+  sLabel('#Ls2',ORX,axR,b2R,'S₂');
+  const gapR=(Q1-Q2)*scale;
+  if(gapR>16) setText('#Lqc2',axR+9,(b1R+b2R)/2+4,'Qc'); else $('#Lqc2').textContent='';
+
+  setText('#commonP',300,286,`P = ${nf(P,0)} kW · comum aos dois triângulos`);
+}
+
+/* ---------- update readouts / gauge / diagram ---------- */
+function frac(cos){ return Math.max(0,Math.min(1,(cos-0.5)/0.5)); }
+function updatePanels(){
+  const r=compute({P:state.P,phi1:Math.acos(state.cos1),phi2:Math.acos(state.cos2)});
+  $('#roQc').innerHTML = `${nf(r.Qc,1)} <small>kVAr</small>`;
+  $('#roC').innerHTML  = `${nf(r.C,1)} <small>µF</small>`;
+  $('#roConn').textContent = state.phase==='mono' ? 'banco monofásico'
+        : (state.conn==='delta'?'trifásico · triângulo (Δ)':'trifásico · estrela (Y)');
+  $('#roCnote').textContent = state.phase==='mono' ? 'capacitor único' : 'por capacitor';
+  $('#roRed').innerHTML= `${nf(r.red,1)} <small>%</small>`;
+  $('#roReddesc').textContent = `de ${nf(r.I1,0)} A para ${nf(r.I2,0)} A`;
+
+  // colunas comparativas antes / depois
+  $('#c1cos').textContent = `cos φ₁ = ${nf(state.cos1,2)}`;
+  $('#c2cos').textContent = `cos φ₂ = ${nf(state.cos2,2)}`;
+  $('#c1S').textContent = `${nf(r.S1,1)} kVA`;
+  $('#c2S').textContent = `${nf(r.S2,1)} kVA`;
+  $('#c1Q').textContent = `${nf(r.Q1,1)} kVAr`;
+  $('#c2Q').textContent = `${nf(r.Q2,1)} kVAr`;
+  $('#c1I').textContent = `${nf(r.I1,1)} A`;
+  $('#c2I').textContent = `${nf(r.I2,1)} A`;
+
+  // gauge
+  $('#mkInit').style.left = (frac(state.cos1)*100)+'%';
+  $('#mkNow').style.left  = (frac(state.cos2)*100)+'%';
+  const ok = state.cos2>=0.92-1e-9;
+  const vd=$('#verdict'); vd.className='verdict '+(ok?'ok':'bad');
+  $('#verdictTxt').textContent = ok
+    ? `FP corrigido ${nf(state.cos2,2)} — dentro da referência, sem cobrança de reativo.`
+    : `FP corrigido ${nf(state.cos2,2)} — abaixo de 0,92, sujeito a cobrança de reativo excedente.`;
+
+  // diagram
+  const active = state.cos2>state.cos1+1e-9;
+  $('#capBank').classList.toggle('cap-off',!active);
+  $('#lineI').textContent = active
+    ? `I = ${nf(r.I2,0)} A  (antes ${nf(r.I1,0)} A)`
+    : `I = ${nf(r.I1,0)} A`;
+}
+
+/* ---------- animation ---------- */
+let raf=null;
+function animate(){
+  const tP=state.P, tP1=Math.acos(state.cos1), tP2=Math.acos(state.cos2);
+  if(RM){ disp.P=tP; disp.phi1=tP1; disp.phi2=tP2; draw(); return; }
+  cancelAnimationFrame(raf);
+  const step=()=>{
+    disp.P   += (tP-disp.P)*0.2;
+    disp.phi1+= (tP1-disp.phi1)*0.2;
+    disp.phi2+= (tP2-disp.phi2)*0.2;
+    draw();
+    if(Math.abs(tP-disp.P)>0.3 || Math.abs(tP1-disp.phi1)>0.002 || Math.abs(tP2-disp.phi2)>0.002){
+      raf=requestAnimationFrame(step);
+    } else { disp.P=tP; disp.phi1=tP1; disp.phi2=tP2; draw(); }
+  };
+  raf=requestAnimationFrame(step);
+}
+function refresh(){ updatePanels(); animate(); }
+
+/* ---------- controls wiring ---------- */
+const P=$('#P'), c1=$('#c1'), c2=$('#c2');
+function syncLabels(){
+  $('#Pv').textContent = `${P.value} kW`;
+  $('#c1v').textContent = nf(+c1.value,2);
+  $('#c2v').textContent = nf(+c2.value,2);
+}
+P.addEventListener('input',()=>{ state.P=+P.value; syncLabels(); refresh(); });
+c1.addEventListener('input',()=>{
+  state.cos1=+c1.value;
+  // desejado nunca pode ser pior que o inicial
+  if(+c2.value < state.cos1){ c2.value=state.cos1; state.cos2=state.cos1; }
+  c2.min = Math.max(0.70, state.cos1);
+  syncLabels(); refresh();
+});
+c2.addEventListener('input',()=>{
+  if(+c2.value < state.cos1){ c2.value=state.cos1; }
+  state.cos2=+c2.value; syncLabels(); refresh();
+});
+document.querySelectorAll('#vsel .vopt').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#vsel .vopt').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true'); state.V=+b.dataset.v; refresh();
+}));
+document.querySelectorAll('#phsel button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#phsel button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true'); state.phase=b.dataset.ph;
+  $('#connsel').style.opacity = state.phase==='mono'?0.4:1;
+  $('#connsel').style.pointerEvents = state.phase==='mono'?'none':'auto';
+  refresh();
+}));
+document.querySelectorAll('#connsel button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#connsel button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  b.setAttribute('aria-pressed','true'); state.conn=b.dataset.conn; refresh();
+}));
+$('#advBtn').addEventListener('click',()=>{
+  const box=$('#advBox'), open=box.classList.toggle('open');
+  $('#advBtn').setAttribute('aria-expanded',open);
+  $('#advCaret').textContent = open?'▾':'▸';
+});
+
+/* ---------- challenges ---------- */
+const challenges=[
+  { name:'Metalúrgica',
+    title:'Metalúrgica — linha de usinagem',
+    context:'Uma metalúrgica mantém uma linha de usinagem com vários motores de indução em regime contínuo. A concessionária passou a cobrar energia reativa excedente na fatura. A equipe de manutenção mediu a carga total e o fator de potência no quadro geral e vai dimensionar um banco de capacitores em triângulo para atingir a referência de 0,92.',
+    P:150, c1:0.75, c2:0.92, V:380, phase:'tri', conn:'delta' },
+  { name:'Oficina (mono)',
+    title:'Oficina mecânica — rede monofásica',
+    context:'Uma pequena oficina alimentada em rede monofásica usa um compressor de ar e uma máquina de solda. Mesmo consumindo pouca energia ativa, a conta veio alta por causa do baixo fator de potência. O eletricista quer corrigir o FP para 0,95 com um único capacitor.',
+    P:12, c1:0.68, c2:0.95, V:220, phase:'mono', conn:'delta' },
+  { name:'Supermercado',
+    title:'Supermercado — câmaras frias',
+    context:'Num supermercado, os compressores das câmaras frias operam quase sem parar. À noite, com pouca iluminação ligada, o fator de potência da instalação cai bastante e aparece a cobrança de reativo. A gerência quer elevar o FP à referência de 0,92.',
+    P:90, c1:0.80, c2:0.92, V:380, phase:'tri', conn:'delta' },
+  { name:'Bombeamento (Y)',
+    title:'Estação de bombeamento — banco em estrela',
+    context:'Uma estação de bombeamento de água usa grandes conjuntos motobomba trifásicos em 440 V. A distribuidora notificou a operadora sobre o baixo fator de potência. O projeto prevê um banco de capacitores ligado em estrela. Dimensione o Qc para chegar a 0,92.',
+    P:220, c1:0.72, c2:0.92, V:440, phase:'tri', conn:'star' },
+  { name:'Marcenaria',
+    title:'Marcenaria industrial — correção fina',
+    context:'Uma marcenaria já opera com FP razoável (0,82), mas a direção quer uma correção fina, elevando o fator de potência para 0,94 para reduzir perdas nos alimentadores das serras e plainas. Dimensione o banco em triângulo.',
+    P:45, c1:0.82, c2:0.94, V:380, phase:'tri', conn:'delta' }
+];
+let chI=0;
+function solveCh(ch){
+  const t1=Math.tan(Math.acos(ch.c1)), t2=Math.tan(Math.acos(ch.c2));
+  const Qc=ch.P*(t1-t2);
+  const w=2*Math.PI*60, QcVar=Qc*1000;
+  let C = ch.phase==='mono'? QcVar/(w*ch.V*ch.V)
+        : ch.conn==='delta'? QcVar/(3*w*ch.V*ch.V) : QcVar/(w*ch.V*ch.V);
+  return {Qc, C:C*1e6, t1, t2};
+}
+// picker
+(function buildPicker(){
+  const pk=$('#chPicker');
+  challenges.forEach((ch,i)=>{
+    const b=document.createElement('button');
+    b.className='chip'; b.type='button'; b.setAttribute('aria-pressed', i===0);
+    b.innerHTML=`<span class="cn">Desafio ${i+1}</span><span class="ct">${ch.name}</span>`;
+    b.addEventListener('click',()=>{ chI=i; renderCh(); });
+    pk.appendChild(b);
+  });
+})();
+function renderCh(){
+  const ch=challenges[chI];
+  document.querySelectorAll('#chPicker .chip').forEach((c,i)=>c.setAttribute('aria-pressed', i===chI));
+  $('#chSteps').textContent=`Desafio ${chI+1} de ${challenges.length}`;
+  $('#chSys').textContent = ch.phase==='mono' ? 'Monofásico'
+        : `Trifásico · ${ch.conn==='delta'?'triângulo (Δ)':'estrela (Y)'}`;
+  $('#chTitle').textContent=ch.title;
+  $('#chContext').textContent=ch.context;
+  $('#chGivens').innerHTML=
+    `<span>P = <b>${ch.P} kW</b></span><span>cos φ₁ = <b>${nf(ch.c1,2)}</b></span>`+
+    `<span>meta cos φ₂ = <b>${nf(ch.c2,2)}</b></span><span>V = <b>${ch.V} V</b></span>`;
+  $('#ansQc').value='';
+  const fb=$('#chFeedback'); fb.classList.remove('show','correct','wrong');
+}
+$('#checkBtn').addEventListener('click',()=>{
+  const ch=challenges[chI], sol=solveCh(ch);
+  const val=parseFloat(($('#ansQc').value||'').replace('.','').replace(',','.'));
+  const fb=$('#chFeedback'), inner=$('#chFeedbackInner');
+  fb.classList.add('show');
+  if(isNaN(val)){ fb.className='feedback show wrong'; inner.innerHTML='Digite um valor numérico em kVAr para verificar.'; return; }
+  const err=Math.abs(val-sol.Qc)/sol.Qc;
+  if(err<=0.05){
+    fb.className='feedback show correct';
+    inner.innerHTML=`✓ Correto! O Qc necessário é <code>${nf(sol.Qc,1)} kVAr</code>. Isso corresponde a uma capacitância de <code>${nf(sol.C,1)} µF</code> ${ch.phase==='mono'?'':'por capacitor'}. Abra no simulador para visualizar.`;
+  } else {
+    fb.className='feedback show wrong';
+    inner.innerHTML=`✗ Ainda não. Sua resposta: <code>${nf(val,1)} kVAr</code>. Revise usando <code>Qc = P·(tan φ₁ − tan φ₂)</code> ou clique em "Ver solução".`;
+  }
+});
+$('#solveBtn').addEventListener('click',()=>{
+  const ch=challenges[chI], sol=solveCh(ch);
+  const fb=$('#chFeedback'), inner=$('#chFeedbackInner');
+  fb.className='feedback show correct';
+  const connTxt = ch.phase==='mono' ? 'C = Qc / (2πf·V²)'
+    : ch.conn==='delta' ? 'C = Qc / (3·2πf·V²)  [triângulo]' : 'C = Qc / (2πf·V²)  [estrela]';
+  inner.innerHTML=
+    `<b>Solução</b><br>`+
+    `tan φ₁ = tan(arccos ${nf(ch.c1,2)}) = <code>${nf(sol.t1,3)}</code><br>`+
+    `tan φ₂ = tan(arccos ${nf(ch.c2,2)}) = <code>${nf(sol.t2,3)}</code><br>`+
+    `Qc = ${ch.P}·(${nf(sol.t1,3)} − ${nf(sol.t2,3)}) = <code>${nf(sol.Qc,1)} kVAr</code><br>`+
+    `${connTxt} → C = <code>${nf(sol.C,1)} µF</code>`;
+});
+function loadIntoSim(ch){
+  state.P=ch.P; state.cos1=ch.c1; state.cos2=ch.c2; state.V=ch.V; state.phase=ch.phase; state.conn=ch.conn;
+  P.value=ch.P; c1.value=ch.c1; c2.min=Math.max(0.70,ch.c1); c2.value=ch.c2;
+  document.querySelectorAll('#vsel .vopt').forEach(x=>x.setAttribute('aria-pressed', +x.dataset.v===ch.V));
+  document.querySelectorAll('#phsel button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.ph===ch.phase));
+  document.querySelectorAll('#connsel button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.conn===ch.conn));
+  $('#connsel').style.opacity = ch.phase==='mono'?0.4:1;
+  $('#connsel').style.pointerEvents = ch.phase==='mono'?'none':'auto';
+  syncLabels(); refresh();
+}
+$('#simBtn').addEventListener('click',()=>{ loadIntoSim(challenges[chI]); showView('sim'); window.scrollTo({top:0,behavior:'smooth'}); });
+
+/* ---------- quiz ---------- */
+const quiz=[
+  { q:'O que a potência reativa (Q) representa numa instalação?',
+    opts:[
+      ['A energia que efetivamente realiza trabalho útil.', false, 'Essa é a potência ativa (P).'],
+      ['Energia que não produz trabalho útil, mas circula pela rede sustentando campos magnéticos das cargas indutivas.', true, 'Exato — por isso ocupa capacidade sem gerar trabalho.'],
+      ['O total entregue pela rede, soma vetorial das demais.', false, 'Essa é a potência aparente (S).'],
+      ['Uma perda por aquecimento nos condutores.', false, 'Perdas por efeito Joule são consequência, não a definição de Q.']
+    ]},
+  { q:'Ao corrigir o fator de potência com capacitores, o que ocorre com a corrente de linha?',
+    opts:[
+      ['Aumenta, pois há mais um componente ligado.', false, 'O capacitor reduz a reativa que a rede fornece.'],
+      ['Permanece igual.', false, 'A potência aparente cai, então a corrente também.'],
+      ['Diminui, porque a potência aparente se reduz.', true, 'Isso — menos S para a mesma P significa menos corrente e menos perdas.'],
+      ['Depende apenas da tensão.', false, 'A corrente cai porque S diminui com a correção.']
+    ]},
+  { q:'Qual é o fator de potência de referência adotado pela ANEEL?',
+    opts:[
+      ['0,80', false, 'Abaixo da referência regulatória atual.'],
+      ['0,85', false, 'Não é o valor de referência vigente.'],
+      ['0,92', true, 'Correto — abaixo disso há cobrança de energia reativa excedente.'],
+      ['1,00', false, 'É o ideal teórico, não a referência regulatória.']
+    ]},
+  { q:'Para o mesmo Qc, qual ligação do banco exige menor capacitância por capacitor?',
+    opts:[
+      ['Estrela (Y)', false, 'A estrela exige cerca de 3× a capacitância da triângulo.'],
+      ['Triângulo (Δ)', true, 'Cada capacitor vê a tensão de linha, exigindo ~⅓ da capacitância da estrela.'],
+      ['As duas exigem o mesmo valor.', false, 'A tensão sobre cada capacitor difere entre as ligações.'],
+      ['Depende apenas da frequência.', false, 'A frequência é a mesma; o que muda é a tensão sobre o capacitor.']
+    ]}
+];
+let answered=0, correct=0;
+(function renderQuiz(){
+  const box=$('#quizBox');
+  quiz.forEach((item,qi)=>{
+    const q=document.createElement('div'); q.className='q';
+    q.innerHTML=`<div class="qtext"><span class="n">${String(qi+1).padStart(2,'0')}</span>${item.q}</div>`;
+    item.opts.forEach((o,oi)=>{
+      const b=document.createElement('button'); b.className='opt'; b.type='button'; b.textContent=o[0];
+      b.addEventListener('click',()=>{
+        if(q.dataset.done) return; q.dataset.done='1'; answered++;
+        Array.from(q.querySelectorAll('.opt')).forEach((btn,bi)=>{
+          btn.disabled=true;
+          if(quiz[qi].opts[bi][1]) btn.classList.add('correct');
+        });
+        if(o[1]){ b.classList.add('correct'); correct++; }
+        else b.classList.add('wrong');
+        const why=document.createElement('span'); why.className='why'; why.textContent=o[2];
+        b.appendChild(why);
+        $('#scoreVal').textContent=`${correct} / ${quiz.length}`;
+      });
+      q.appendChild(b);
+    });
+    box.appendChild(q);
+  });
+})();
+
+/* ---------- render LaTeX (KaTeX) ---------- */
+(function renderTex(){
+  if(!window.katex) return;              // sem KaTeX (ex.: offline) → mantém o texto de fallback
+  document.querySelectorAll('.feq[data-tex]').forEach(el=>{
+    try{ katex.render(el.dataset.tex, el, {throwOnError:false, displayMode:false}); }
+    catch(e){ /* mantém o fallback textual */ }
+  });
+})();
+
+/* ---------- init ---------- */
+syncLabels(); refresh(); renderCh();
+window.addEventListener('resize',draw);
+</script>
+</body>
+</html>
